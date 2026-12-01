@@ -6,8 +6,8 @@ import {
   StyleSheet,
   Image,
 } from "@react-pdf/renderer";
-import { useAuthStore } from "@/store/auth/auth.store";
-import { API_BASE_URL } from "@/config";
+import { useAuthStore } from "@/app/auth/store/auth.store";
+import { API_BASE_URL } from "@/shared/config/api";
 
 const buildPdfLogoUri = (rawLogo?: string): string => {
   const trimmed = String(rawLogo ?? "").trim();

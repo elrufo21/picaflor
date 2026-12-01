@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildTransferDays } from "../src/modules/biblia/transferDays.ts";
+import { buildTransferDays } from "../src/app/traslados/transferDays.ts";
 
 test("crea un servicio por fecha y conserva los días existentes", () => {
   const initial = buildTransferDays("2026-09-17", "2026-09-19", []);

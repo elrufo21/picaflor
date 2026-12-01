@@ -4,7 +4,7 @@ import { Pencil, PlusIcon, Trash2 } from "lucide-react";
 import { showToast } from "@/components/ui/AppToast";
 import { createColumnHelper } from "@tanstack/react-table";
 import ButtonComponent from "./inputs/addButton";
-import { useDialogStore } from "@/store/app/dialog.store";
+import { useDialogStore } from "@/app/store/dialog.store";
 import DataTable from "./DataTable";
 
 interface ColumnConfig<T> {

@@ -1,26 +1,27 @@
 import { createBrowserRouter } from "react-router";
 import type { ReactNode } from "react";
-import MainLayout from "../layout/MainLayout";
+import MainLayout from "./layout/MainLayout";
 import Projects from "./pages/Projects";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
-import fulldayRoutes from "../modules/fullday/router";
-import cashFlowRoutes from "../modules/cashFlow/routes";
-import citytourRoutes from "../modules/citytour/router";
-import maintenanceRoutes from "../modules/maintenance/routes";
-import securityRoutes from "../modules/security/routes";
-import travelPackageRoutes from "../modules/travelPackage/router";
+import fulldayRoutes from "./fullday/router";
+import programacionRoutes from "./programacion/routes";
+import cashFlowRoutes from "./cashFlow/routes";
+import citytourRoutes from "./citytour/router";
+import maintenanceRoutes from "./mantenimiento/routes";
+import securityRoutes from "./security/routes";
+import travelPackageRoutes from "./travelPackage/router";
 import RequireAuth from "./components/RequireAuth";
 import RequireModuleAccess from "./components/RequireModuleAccess";
 import ModuleDefaultRedirect from "./components/ModuleDefaultRedirect";
-import Login from "./pages/Login";
-import ExternalUserRegister from "./pages/ExternalUserRegister";
-import PasswordRecovery from "./pages/PasswordRecovery";
+import Login from "./auth/pages/Login";
+import ExternalUserRegister from "./auth/pages/ExternalUserRegister";
+import PasswordRecovery from "./auth/pages/PasswordRecovery";
 import Forbidden from "./pages/Forbidden";
 import type { ModuleCode } from "./auth/mockModulePermissions";
-import saleLiquidationRoutes from "../modules/saleLiquidation/router";
-import bibleRoutes from "../modules/biblia/routes";
-import transferRoutes from "../modules/traslados/routes";
+import saleLiquidationRoutes from "./saleLiquidation/router";
+import bibleRoutes from "./biblia/routes";
+import transferRoutes from "./traslados/routes";
 
 type RouteEntry = {
   path?: string;
@@ -39,17 +40,6 @@ const withModuleGuard = (routes: RouteEntry[], moduleCode: ModuleCode) =>
       route.element
     ),
   }));
-
-const isFulldayProgramacionRoute = (path?: string) =>
-  typeof path === "string" && path.startsWith("fullday/programacion");
-
-const fulldayRouteEntries = fulldayRoutes as RouteEntry[];
-const fulldayProgramacionRoutes = fulldayRouteEntries.filter((route) =>
-  isFulldayProgramacionRoute(route.path),
-);
-const fulldayCoreRoutes = fulldayRouteEntries.filter(
-  (route) => !isFulldayProgramacionRoute(route.path),
-);
 
 const router = createBrowserRouter([
   {
@@ -82,8 +72,8 @@ const router = createBrowserRouter([
         saleLiquidationRoutes as RouteEntry[],
         "sale_liquidation",
       ),
-      ...withModuleGuard(fulldayCoreRoutes, "fullday"),
-      ...withModuleGuard(fulldayProgramacionRoutes, "programacion"),
+      ...withModuleGuard(fulldayRoutes, "fullday"),
+      ...withModuleGuard(programacionRoutes, "programacion"),
       ...withModuleGuard(citytourRoutes as RouteEntry[], "citytour"),
       ...withModuleGuard(travelPackageRoutes as RouteEntry[], "paquete_viaje"),
       ...withModuleGuard(cashFlowRoutes as RouteEntry[], "cashflow"),

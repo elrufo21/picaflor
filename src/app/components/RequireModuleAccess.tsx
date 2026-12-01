@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import type { ModuleCode } from "@/app/auth/mockModulePermissions";
-import { useAuthStore } from "@/store/auth/auth.store";
-import { useModulePermissionsStore } from "@/store/permissions/modulePermissions.store";
+import { useAuthStore } from "@/app/auth/store/auth.store";
+import { useModulePermissionsStore } from "@/app/auth/store/modulePermissions.store";
 
 type Props = {
   moduleCode: ModuleCode;
