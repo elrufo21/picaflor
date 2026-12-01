@@ -16,8 +16,6 @@ type LocationState = {
 };
 
 const STORAGE_KEY = "travel-package:invoice-preview:data:v1";
-const LIQUIDACIONES_STALE_STORAGE_KEY =
-  "fullday:programacion-liquidaciones:stale:v1";
 const INVOICE_HEIGHT = 760;
 
 const readStoredInvoiceData = (): PackageInvoiceData | null => {
@@ -123,31 +121,11 @@ const TravelPackageInvoicePreview = () => {
   const backTitle = fromNewTravelPackage
     ? "Volver al formulario"
     : "Volver a programaciones";
-  const markLiquidacionesAsStale = () => {
-    if (typeof window === "undefined") return;
-
-    try {
-      window.sessionStorage.setItem(LIQUIDACIONES_STALE_STORAGE_KEY, "1");
-    } catch {
-      // ignorar errores de almacenamiento para no afectar la navegación
-    }
-  };
   const handleNavigateBack = () => {
-    if (fromNewTravelPackage) {
-      navigate(backPath);
-      return;
-    }
-
-    markLiquidacionesAsStale();
-    navigate(backPath, {
-      state: { refresh: Date.now() },
-    });
+    navigate(backPath);
   };
   const handleNavigateToLiquidaciones = () => {
-    markLiquidacionesAsStale();
-    navigate("/fullday/programacion/liquidaciones", {
-      state: { refresh: Date.now() },
-    });
+    navigate("/fullday/programacion/liquidaciones");
   };
 
   return (

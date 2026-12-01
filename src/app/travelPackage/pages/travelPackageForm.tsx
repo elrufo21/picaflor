@@ -1078,6 +1078,7 @@ const TravelPackageForm = () => {
         return;
       }
 
+      markLiquidacionesAsStale();
       showToast({
         title: isEditMode ? "Actualizado" : "Guardado",
         description: isEditMode
