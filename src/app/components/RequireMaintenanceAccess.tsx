@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from "react-router";
-import { useAuthStore } from "@/store/auth/auth.store";
-import { useModulePermissionsStore } from "@/store/permissions/modulePermissions.store";
+import { useAuthStore } from "@/app/auth/store/auth.store";
+import { useModulePermissionsStore } from "@/app/auth/store/modulePermissions.store";
 import { AUTH_STORAGE_KEY } from "@/shared/auth/session";
 
 type Props = {

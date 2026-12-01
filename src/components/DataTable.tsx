@@ -7,7 +7,7 @@ import {
   flexRender,
 } from "@tanstack/react-table";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useDialogStore } from "@/store/app/dialog.store";
+import { useDialogStore } from "@/app/store/dialog.store";
 import { formatCurrency } from "@/shared/helpers/formatCurrency";
 
 interface DataTableProps<T> {

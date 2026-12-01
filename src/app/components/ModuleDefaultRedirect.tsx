@@ -1,5 +1,5 @@
 import { Navigate } from "react-router";
-import { useModulePermissionsStore } from "@/store/permissions/modulePermissions.store";
+import { useModulePermissionsStore } from "@/app/auth/store/modulePermissions.store";
 
 const ModuleDefaultRedirect = () => {
   const { loaded, getFirstAllowedPath } = useModulePermissionsStore();
