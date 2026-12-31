@@ -24,6 +24,7 @@ import {
 import { showToast } from "@/components/ui/AppToast";
 import { TextControlled } from "@/components/ui/inputs";
 import { formatCurrency } from "@/shared/helpers/formatCurrency";
+import { toPlainText } from "@/shared/helpers/safeText";
 import { getTravelCurrencySymbol } from "../constants/travelPackage.constants";
 import type {
   ItineraryDayRow,
@@ -90,7 +91,7 @@ const pickFirstPositive = (...values: unknown[]) => {
   return positive ?? nums[0] ?? 0;
 };
 const normalizeText = (value: string) =>
-  String(value ?? "")
+  toPlainText(value)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
@@ -203,19 +204,20 @@ const ItinerarySection = ({
       const mergedProductos: ItineraryProducto[] = [
         ...productosRows.map((item) => ({
           ...item,
+          nombre: toPlainText(item.nombre),
           precioVenta: undefined,
           precioDol: undefined,
         })),
         ...productosCityTourRows.map((item) => ({
           id: item.id,
-          nombre: item.nombre,
+          nombre: toPlainText(item.nombre),
           region: item.region,
           precioVenta: undefined,
           precioDol: undefined,
         })),
         ...productosRestoRows.map((item: ProductoResto) => ({
           id: item.id,
-          nombre: item.nombre,
+          nombre: toPlainText(item.nombre),
           region: item.region,
           precioVenta: Number(item.precioVenta || 0),
           precioDol: Number(item.precioDol || 0),
@@ -304,7 +306,7 @@ const ItinerarySection = ({
     productos.find(
       (producto) =>
         String(producto.nombre).trim().toLowerCase() ===
-        String(title ?? "")
+        toPlainText(title)
           .trim()
           .toLowerCase(),
     );
@@ -481,49 +483,6 @@ const ItinerarySection = ({
 
   useEffect(() => {
     if (isSyncingRowsRef.current) return;
-    if (!actividades.length) return;
-    let changed = false;
-
-    itinerario.forEach((day) => {
-      const selectedProduct = getProductByTitle(day.titulo ?? "");
-      const { options } = resolveActivityMode(selectedProduct?.id, productos);
-      const allowedActivities = new Set(
-        options.map((option) =>
-          String(option ?? "")
-            .trim()
-            .toLowerCase(),
-        ),
-      );
-
-      day.actividades.forEach((row) => {
-        if (
-          !(row.tipo === "ACT1" || row.tipo === "ACT2" || row.tipo === "ACT3")
-        )
-          return;
-
-        const currentDetail = String(row.detalle ?? "").trim();
-        if (!currentDetail || currentDetail === "-") return;
-
-        if (allowedActivities.has(currentDetail.toLowerCase())) return;
-
-        changed = true;
-        onUpdateEventField(day.id, row.id, "detalle", "-");
-        onUpdateEventField(day.id, row.id, "precio", 0);
-        onUpdateEventField(day.id, row.id, "cant", 0);
-        onUpdateEventField(day.id, row.id, "subtotal", 0);
-      });
-    });
-
-    if (changed) {
-      isSyncingRowsRef.current = true;
-      queueMicrotask(() => {
-        isSyncingRowsRef.current = false;
-      });
-    }
-  }, [itinerario, productos, actividades, onUpdateEventField]);
-
-  useEffect(() => {
-    if (isSyncingRowsRef.current) return;
     let changed = false;
 
     itinerario.forEach((day) => {
@@ -655,6 +614,7 @@ const ItinerarySection = ({
           const actividadProductoSeleccionada = useProductActivities
             ? getProductByTitle(detalle)
             : null;
+          if (!actividadSeleccionada && !actividadProductoSeleccionada && !isBallestasText(detalle)) return;
           const nextPrice = isBallestasText(detalle)
             ? 0
             : useProductActivities
@@ -797,7 +757,7 @@ const ItinerarySection = ({
                 <Autocomplete
                   freeSolo={false}
                   options={availableProductNames}
-                  value={day.titulo}
+                  value={toPlainText(day.titulo)}
                   onChange={(_, newValue) => {
                     const nextTitle = newValue || "";
                     const currentTitle = String(day.titulo ?? "");
@@ -1010,11 +970,10 @@ const ItinerarySection = ({
                         };
 
                         const handleCantChange = (cantRaw: string) => {
-                          let cant = Math.max(
+                          const cant = Math.max(
                             0,
                             Math.floor(Number(cantRaw || 0)),
                           );
-                          if (paxCount > 0) cant = Math.min(cant, paxCount);
                           const precio = Number(row.precio || 0);
                           updateRow("cant", cant);
                           updateRow("subtotal", round2(precio * cant));
@@ -1045,6 +1004,7 @@ const ItinerarySection = ({
                               useProductActivities
                                 ? getProductByTitle(nextDetalle)
                                 : null;
+                            if (!actividadSeleccionada && !actividadProductoSeleccionada) return;
                             const precioActividad = isBallestasText(nextDetalle)
                               ? 0
                               : useProductActivities
@@ -1148,30 +1108,28 @@ const ItinerarySection = ({
 
                             <div className="border-l border-slate-200 p-1.5">
                               {isActivityType(row.tipo) && (
-                                <select
-                                  className="w-full h-9 border border-slate-300 rounded-md px-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200"
-                                  value={row.detalle}
-                                  onChange={(e) =>
-                                    handleDetalleChange(e.target.value)
-                                  }
-                                >
-                                  <option value="-">-</option>
-                                  {activityOptions
+                                <Autocomplete
+                                  freeSolo
+                                  size="small"
+                                  options={activityOptions
                                     .filter(
                                       (option) =>
                                         !selectedActivityDetails.includes(
                                           option,
                                         ) || row.detalle === option,
-                                    )
-                                    .map((option) => (
-                                      <option
-                                        key={`${row.tipo}-${option}`}
-                                        value={option}
-                                      >
-                                        {option}
-                                      </option>
-                                    ))}
-                                </select>
+                                    )}
+                                  value={row.detalle === "-" ? "" : row.detalle}
+                                  inputValue={row.detalle === "-" ? "" : row.detalle}
+                                  onInputChange={(_, value, reason) => {
+                                    if (reason !== "input") return;
+                                    updateRow("detalle", value);
+                                    if (!isRowActive && value.trim()) {
+                                      updateRow("cant", paxCount);
+                                    }
+                                  }}
+                                  onChange={(_, value) => handleDetalleChange(value ?? "")}
+                                  renderInput={(params) => <TextField {...params} />}
+                                />
                               )}
 
                               {row.tipo === "TRASLADO" && (
@@ -1238,7 +1196,6 @@ const ItinerarySection = ({
                                 type="number"
                                 step="1"
                                 min={0}
-                                max={paxCount || undefined}
                                 className="w-full h-9 border border-slate-300 rounded-md px-2 bg-white text-right focus:outline-none focus:ring-2 focus:ring-emerald-200 disabled:bg-slate-100"
                                 value={row.cant === 0 ? "" : row.cant}
                                 onChange={(e) =>
@@ -1247,8 +1204,7 @@ const ItinerarySection = ({
                                 onKeyDown={preventNumberArrowStep}
                                 disabled={
                                   !isRowActive ||
-                                  row.tipo === "ENTRADA" ||
-                                  isBallestasSelectedInDay
+                                  row.tipo === "ENTRADA"
                                 }
                               />
                             </div>
