@@ -13,6 +13,7 @@ import { useAuthStore } from "@/app/auth/store/auth.store";
 import type { AuthUser } from "@/app/auth/store/auth.store";
 import { AUTH_STORAGE_KEY } from "@/shared/auth/session";
 import { API_BASE_URL } from "@/shared/config/api";
+import { getTodayDateInputValue } from "@/shared/helpers/formatDate";
 
 type ComercialOption = { value: string; label: string };
 
@@ -158,7 +159,7 @@ const CanalVentaComponent = ({
   watch,
   isEditMode = false,
 }) => {
-  const { isEditing, formData } = usePackageStore();
+  const { isEditing } = usePackageStore();
   const authUser = useAuthStore((state) => state.user);
   const lockedCanalVenta = useMemo(
     () => resolveSessionLockedCanalVenta(authUser),
@@ -292,10 +293,8 @@ const CanalVentaComponent = ({
     return "";
   };
 
-  const initialFechaViajeFromForm = normalizeDateInputValue(formData?.fechaViaje);
-
   const minFechaViajeEdicion =
-    canEditFechaViaje && isEditMode ? initialFechaViajeFromForm : "";
+    canEditFechaViaje ? getTodayDateInputValue() : "";
 
   const handleAddCanalVenta = () => {
     if (isCanalVentaLocked) return;
@@ -540,7 +539,7 @@ const CanalVentaComponent = ({
               showToast({
                 title: "Validación",
                 description:
-                  "En modo edición, la fecha de viaje solo puede moverse desde la fecha actual hacia adelante.",
+                  "La fecha de viaje no puede ser anterior a la fecha actual.",
                 type: "warning",
               });
             }

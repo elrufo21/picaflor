@@ -6,7 +6,6 @@ import { useAuthStore } from "@/app/auth/store/auth.store";
 import {
   calculateTravelPackageCharges,
   calculateTravelPackageLiquidationBase,
-  getBillablePassengerCount,
 } from "../utils/liquidationCalculator";
 import type {
   HotelServicioRow,
@@ -120,8 +119,6 @@ const applyDerivedRules = (
       ...cachedPassengers.slice(next.pasajeros.length).map(clonePassenger),
     ];
   }
-  const billablePax = getBillablePassengerCount(next);
-
   next.itinerario = (next.itinerario ?? []).map((day) => ({
     ...day,
     comisionPorcentaje:
@@ -165,7 +162,7 @@ const applyDerivedRules = (
         return { ...row, precio: 0, cant: 0, subtotal: 0 };
       }
       const precio = Number(row.precio || 0);
-      const cant = billablePax;
+      const cant = Math.max(0, Math.floor(Number(row.cant || 0)));
       return { ...row, cant, subtotal: roundCurrency(precio * cant) };
     }),
   }));

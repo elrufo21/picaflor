@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Image,
 } from "@react-pdf/renderer";
+import { toPlainText } from "@/shared/helpers/safeText";
 
 /* =========================
    TYPES (según tu JSON)
@@ -183,7 +184,7 @@ function roundMoney(value: unknown) {
 }
 
 function safeText(v: unknown) {
-  return String(v ?? "").trim();
+  return toPlainText(v).trim();
 }
 
 function nonEmptyLine(line?: string) {
@@ -226,7 +227,7 @@ function normalizeDestinos(destinos: string[]) {
    STYLES (similar al excel)
 ========================= */
 
-const S = StyleSheet.create({
+const BASE_STYLES = StyleSheet.create({
   page: { padding: 0, fontFamily: "Helvetica", backgroundColor: "#F8FAFC" },
   headerImage: { width: "100%", height: 100, objectFit: "contain" },
   content: { padding: 12 },
@@ -451,11 +452,24 @@ export default function PackageInvoicePdf({
   data,
   pdfName,
   logoSrc,
+  scale = 1,
 }: {
   data: PackageInvoiceData;
   pdfName?: string;
   logoSrc?: string; // pásale una URL absoluta o base64, o una ruta válida para tu runtime
+  scale?: number;
 }) {
+  const S = React.useMemo(() => Object.fromEntries(
+    Object.entries(BASE_STYLES).map(([name, style]) => [
+      name,
+      Object.fromEntries(Object.entries(style).map(([key, value]) => [
+        key,
+        typeof value === "number" && /^(fontSize|lineHeight|height|minHeight|padding|margin|gap)/.test(key)
+          ? value * scale
+          : value,
+      ])),
+    ]),
+  ) as typeof BASE_STYLES, [scale]);
   const curr = currencySymbol(data.moneda);
   const nroDoc = buildNroDocumento(data.nserie, data.ndocumento);
   const isCondicionCancelado =
@@ -954,7 +968,7 @@ export default function PackageInvoicePdf({
               )}
             </View>
 
-            <View style={S.footerTwo}>
+            <View style={S.footerTwo} wrap={false}>
               {/* LEFT TOTALS */}
               <View style={S.payLeft}>
                 <Text style={S.payTitle}>RESUMEN</Text>

@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { PDFViewer, pdf } from "@react-pdf/renderer";
+import { useEffect, useMemo, useState } from "react";
+import { pdf } from "@react-pdf/renderer";
+import { pdfjs } from "react-pdf";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { ChevronLeft, Download, Printer } from "lucide-react";
 
@@ -17,6 +18,10 @@ type LocationState = {
 
 const STORAGE_KEY = "travel-package:invoice-preview:data:v1";
 const INVOICE_HEIGHT = 760;
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
 
 const readStoredInvoiceData = (): PackageInvoiceData | null => {
   if (typeof window === "undefined") return null;
@@ -43,7 +48,10 @@ const TravelPackageInvoicePreview = () => {
     notaId,
     fromNewTravelPackage,
   } = (location.state ?? {}) as LocationState;
-  const invoiceData = stateInvoiceData ?? readStoredInvoiceData();
+  const invoiceData = useMemo(
+    () => stateInvoiceData ?? readStoredInvoiceData(),
+    [stateInvoiceData],
+  );
   const effectiveNotaId = [
     notaId,
     invoiceData?.notaId,
@@ -60,12 +68,46 @@ const TravelPackageInvoicePreview = () => {
     return `${fecha}-PaqueteViaje-NOTA-${effectiveNotaId || "SIN-NOTA"}.pdf`;
   }, [effectiveNotaId, invoiceData?.fechaEmision]);
 
+  const [generatedPdf, setGeneratedPdf] = useState<{ blob: Blob; url: string } | null>(null);
+
+  useEffect(() => {
+    if (!invoiceData) return;
+    let cancelled = false;
+    let url = "";
+    setGeneratedPdf(null);
+
+    const generate = async () => {
+      let blob: Blob | undefined;
+      for (const scale of [1, 0.94, 0.88, 0.82, 0.76]) {
+        blob = await pdf(
+          <PackageInvoicePdf data={invoiceData} pdfName={pdfName} scale={scale} />,
+        ).toBlob();
+        const document = await pdfjs.getDocument({ data: await blob.arrayBuffer() }).promise;
+        const pageCount = document.numPages;
+        await document.destroy();
+        if (cancelled) return;
+        if (pageCount <= 1) break;
+      }
+      if (!blob || cancelled) return;
+      url = URL.createObjectURL(blob);
+      setGeneratedPdf({ blob, url });
+    };
+
+    void generate().catch((error) => {
+      if (!cancelled) {
+        showToast({ title: "Error", description: "No se pudo generar el PDF.", type: "error" });
+        console.error("No se pudo generar el PDF del paquete", error);
+      }
+    });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [invoiceData, pdfName]);
+
   const createPdfBlob = async () => {
-    if (!invoiceData)
-      throw new Error("No se encontró información del invoice.");
-    return pdf(
-      <PackageInvoicePdf data={invoiceData} pdfName={pdfName} />,
-    ).toBlob();
+    if (!generatedPdf) throw new Error("El PDF todavía se está preparando.");
+    return generatedPdf.blob;
   };
 
   const handleDownload = async () => {
@@ -202,12 +244,17 @@ const TravelPackageInvoicePreview = () => {
                 </button>
               </div>
 
-              <PDFViewer
-                showToolbar={false}
-                style={{ width: "100%", height: INVOICE_HEIGHT }}
-              >
-                <PackageInvoicePdf data={invoiceData} pdfName={pdfName} />
-              </PDFViewer>
+              {generatedPdf ? (
+                <iframe
+                  title="Vista previa del paquete de viaje"
+                  src={`${generatedPdf.url}#toolbar=0`}
+                  style={{ width: "100%", height: INVOICE_HEIGHT }}
+                />
+              ) : (
+                <div className="flex items-center justify-center text-sm text-slate-600" style={{ height: INVOICE_HEIGHT }}>
+                  Preparando documento...
+                </div>
+              )}
             </div>
           )
         ) : (
